@@ -33,7 +33,7 @@ function out($msg, $isCli) {
 }
 
 try {
-    $dsn = "pgsql:host={$dbHost};port={$dbPort};dbname={$dbName};options=--client_encoding=UTF8";
+    $dsn = "pgsql:host={$dbHost};port={$dbPort};dbname={$dbName};sslmode=require;options=--client_encoding=UTF8";
     $pdo = new PDO($dsn, $dbUser, $dbPass, [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,

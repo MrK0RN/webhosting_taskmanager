@@ -1,5 +1,9 @@
 <?php
 require_once __DIR__ . '/config/config.php';
+require_once __DIR__ . '/modules/auth.php';
+
+auth_require_login();
+auth_require_access('meetings');
 
 $portraitId = isset($_GET['id']) ? (int)$_GET['id'] : null;
 $portrait = null;

@@ -5,8 +5,8 @@
  * Файл local.php не попадает в git (секреты).
  */
 
-define('DB_HOST', 'localhost');
-define('DB_PORT', '5432');
+define('DB_HOST', 'pg4.sweb.ru');
+define('DB_PORT', '5433');
 define('DB_NAME', 'portrait_db');
 define('DB_USER', 'portrait_user');
 define('DB_PASS', 'your_password');

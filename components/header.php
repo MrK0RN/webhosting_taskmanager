@@ -8,9 +8,13 @@ $isAdmin = auth_has_role(16);
 ?>
 <header>
     <nav class="header-nav">
+        <?php if ($isLoggedIn && auth_has_access('portrait')): ?>
         <a href="list.php">Список портретов</a>
         <a href="index.php">Новый портрет</a>
+        <?php endif; ?>
+        <?php if ($isLoggedIn && auth_has_access('todo')): ?>
         <a href="tasks.php">Задачи</a>
+        <?php endif; ?>
         <?php if ($isAdmin): ?>
         <a href="admin/">Админ</a>
         <?php endif; ?>

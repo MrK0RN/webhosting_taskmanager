@@ -1,6 +1,12 @@
 <?php
 // API endpoint для загрузки данных портрета
 header('Content-Type: application/json; charset=utf-8');
+require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../modules/auth.php';
+
+auth_require_login(null, true);
+auth_require_access('portrait', true);
+
 require_once __DIR__ . '/../config/database.php';
 
 $response = ['success' => false, 'message' => '', 'data' => []];

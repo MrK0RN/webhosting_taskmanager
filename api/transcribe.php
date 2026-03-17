@@ -4,6 +4,11 @@ require_once __DIR__ . '/../config/config.php';
 if (file_exists(__DIR__ . '/../config/local.php')) {
     require_once __DIR__ . '/../config/local.php';
 }
+require_once __DIR__ . '/../modules/auth.php';
+
+auth_require_login(null, true);
+auth_require_access('portrait', true);
+
 header('Content-Type: application/json; charset=utf-8');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {

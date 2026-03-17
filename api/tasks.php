@@ -3,6 +3,12 @@
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 header('Pragma: no-cache');
+require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../modules/auth.php';
+
+auth_require_login(null, true);
+auth_require_access('todo', true);
+
 require_once __DIR__ . '/../config/database.php';
 
 $response = ['success' => false, 'message' => '', 'tasks' => [], 'task' => null];

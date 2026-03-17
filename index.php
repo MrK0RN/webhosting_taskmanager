@@ -1,5 +1,9 @@
 <?php
 require_once __DIR__ . '/config/config.php';
+require_once __DIR__ . '/modules/auth.php';
+
+auth_require_login();
+auth_require_access('portrait');
 
 // Получаем ID портрета из GET или создаем новый
 $portraitId = isset($_GET['id']) ? (int)$_GET['id'] : null;

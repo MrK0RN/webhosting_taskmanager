@@ -10,7 +10,7 @@ if (file_exists(__DIR__ . '/local.php')) {
 
 // Настройки из local.php, переменных окружения (Docker) или значения по умолчанию
 if (!defined('DB_HOST')) {
-    define('DB_HOST', getenv('DB_HOST') ?: '127.0.0.1');
+    define('DB_HOST', getenv('DB_HOST') ?: 'pg4.sweb.ru');
 }
 if (!defined('DB_NAME')) {
     define('DB_NAME', getenv('DB_NAME') ?: 'portrait_db');
@@ -31,7 +31,7 @@ class Database {
 
     private function __construct() {
         try {
-            $dsn = "pgsql:host=" . DB_HOST . ";port=" . DB_PORT . ";dbname=" . DB_NAME . ";options=--client_encoding=UTF8";
+            $dsn = "pgsql:host=" . DB_HOST . ";port=" . DB_PORT . ";dbname=" . DB_NAME . ";sslmode=require;options=--client_encoding=UTF8";
             $options = [
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
@@ -88,6 +88,7 @@ class Database {
             CREATE INDEX IF NOT EXISTS idx_tasks_portrait ON tasks (portrait_id)
         ");
         $this->ensureUsersTable();
+        $this->ensureAccessTable();
     }
 
     /** Таблица пользователей (логин, хэш пароля, роль 0–16) */
@@ -104,6 +105,21 @@ class Database {
         ");
         $this->connection->exec("CREATE INDEX IF NOT EXISTS idx_users_login ON users (login)");
         $this->connection->exec("CREATE INDEX IF NOT EXISTS idx_users_role ON users (role)");
+    }
+
+    /** Таблица доступов: user_id + system (todo, meetings, portrait и т.д.) */
+    private function ensureAccessTable() {
+        $this->connection->exec("
+            CREATE TABLE IF NOT EXISTS access (
+                id SERIAL PRIMARY KEY,
+                user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                system VARCHAR(50) NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE (user_id, system)
+            )
+        ");
+        $this->connection->exec("CREATE INDEX IF NOT EXISTS idx_access_user ON access (user_id)");
+        $this->connection->exec("CREATE INDEX IF NOT EXISTS idx_access_system ON access (system)");
     }
 
     public static function getInstance() {

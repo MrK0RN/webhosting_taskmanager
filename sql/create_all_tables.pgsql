@@ -90,6 +90,9 @@ CREATE INDEX idx_users_role ON users (role);
 CREATE TRIGGER users_updated_at
     BEFORE UPDATE ON users FOR EACH ROW EXECUTE PROCEDURE set_updated_at();
 
+-- Таблица access создаётся при запуске PHP: php scripts/ensure_access_table.php
+-- (или автоматически при первом подключении к БД в config/database.php)
+
 -- Справочники
 CREATE TABLE languages (
     id SERIAL PRIMARY KEY,

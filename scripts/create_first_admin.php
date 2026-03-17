@@ -15,7 +15,7 @@ if (file_exists($root . '/config/local.php')) {
     require_once $root . '/config/local.php';
 }
 
-if (!defined('DB_HOST')) define('DB_HOST', getenv('DB_HOST') ?: '127.0.0.1');
+if (!defined('DB_HOST')) define('DB_HOST', getenv('DB_HOST') ?: 'pg4.sweb.ru');
 if (!defined('DB_NAME')) define('DB_NAME', getenv('DB_NAME') ?: 'portrait_db');
 if (!defined('DB_USER')) define('DB_USER', getenv('DB_USER') ?: 'portrait_user');
 if (!defined('DB_PASS')) define('DB_PASS', getenv('DB_PASS') ?: 'portrait_pass');
@@ -44,7 +44,7 @@ if (strlen($password) < 6) {
 }
 
 try {
-    $dsn = "pgsql:host=" . DB_HOST . ";port=" . DB_PORT . ";dbname=" . DB_NAME . ";options=--client_encoding=UTF8";
+    $dsn = "pgsql:host=" . DB_HOST . ";port=" . DB_PORT . ";dbname=" . DB_NAME . ";sslmode=require;options=--client_encoding=UTF8";
     $pdo = new PDO($dsn, DB_USER, DB_PASS, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
     $pdo->exec("
         CREATE TABLE IF NOT EXISTS users (

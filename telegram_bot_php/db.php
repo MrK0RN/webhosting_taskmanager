@@ -9,7 +9,7 @@ function getConnection(): PDO {
     static $pdo = null;
     if ($pdo === null) {
         $dsn = sprintf(
-            'pgsql:host=%s;port=%s;dbname=%s;options=--client_encoding=UTF8',
+            'pgsql:host=%s;port=%s;dbname=%s;sslmode=require;options=--client_encoding=UTF8',
             DB_HOST,
             DB_PORT,
             DB_NAME

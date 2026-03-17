@@ -10,6 +10,30 @@ $db = getDB();
 $message = '';
 $error = '';
 
+// Обработка сохранения доступов
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'save_access') {
+    $access = isset($_POST['access']) && is_array($_POST['access']) ? $_POST['access'] : [];
+    try {
+        $stmt = $db->query("SELECT id FROM users");
+        $userIds = $stmt->fetchAll(PDO::FETCH_COLUMN);
+        foreach ($userIds as $userId) {
+            $userId = (int) $userId;
+            if ($userId <= 0) continue;
+            $db->prepare("DELETE FROM access WHERE user_id = :user_id")->execute([':user_id' => $userId]);
+            $systems = isset($access[$userId]) && is_array($access[$userId]) ? $access[$userId] : [];
+            foreach ($systems as $system) {
+                $system = trim((string) $system);
+                if ($system !== '' && in_array($system, AUTH_SYSTEMS, true)) {
+                    $db->prepare("INSERT INTO access (user_id, system) VALUES (:user_id, :system)")->execute([':user_id' => $userId, ':system' => $system]);
+                }
+            }
+        }
+        $message = 'Доступы обновлены.';
+    } catch (Exception $e) {
+        $error = 'Ошибка сохранения доступов: ' . $e->getMessage();
+    }
+}
+
 // Обработка добавления пользователя
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'add_user') {
     $login = isset($_POST['login']) ? trim($_POST['login']) : '';
@@ -46,9 +70,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
 
 // Список пользователей
 $users = [];
+$userAccess = []; // user_id => ['todo', 'meetings', ...]
 try {
     $stmt = $db->query("SELECT id, login, role, created_at FROM users ORDER BY id");
     $users = $stmt->fetchAll();
+    $stmt = $db->query("SELECT user_id, system FROM access");
+    while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+        $uid = (int) $row['user_id'];
+        if (!isset($userAccess[$uid])) $userAccess[$uid] = [];
+        $userAccess[$uid][] = $row['system'];
+    }
 } catch (Exception $e) {
     $error = $error ?: $e->getMessage();
 }
@@ -106,30 +137,49 @@ try {
         </div>
 
         <div class="form-container">
-            <h2 style="margin-bottom: 20px; font-size: 1.15rem;">Список пользователей</h2>
+            <h2 style="margin-bottom: 20px; font-size: 1.15rem;">Список пользователей и доступ к разделам</h2>
+            <p class="help-text" style="margin-bottom: 16px;">Админ (роль 16) имеет доступ ко всем разделам. Остальным отметьте разрешённые: Задачи (todo), Встречи (meetings), Портреты (portrait).</p>
             <?php if (empty($users)): ?>
             <p class="help-text">Пользователей пока нет.</p>
             <?php else: ?>
-            <table class="list-table" style="width: 100%; border-collapse: collapse;">
-                <thead>
-                    <tr style="border-bottom: 1px solid var(--gray-200); text-align: left;">
-                        <th style="padding: 10px 12px;">ID</th>
-                        <th style="padding: 10px 12px;">Логин</th>
-                        <th style="padding: 10px 12px;">Роль</th>
-                        <th style="padding: 10px 12px;">Создан</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php foreach ($users as $u): ?>
-                    <tr style="border-bottom: 1px solid var(--gray-200);">
-                        <td style="padding: 10px 12px;"><?php echo (int) $u['id']; ?></td>
-                        <td style="padding: 10px 12px;"><?php echo htmlspecialchars($u['login']); ?></td>
-                        <td style="padding: 10px 12px;"><?php echo (int) $u['role']; ?></td>
-                        <td style="padding: 10px 12px;"><?php echo htmlspecialchars($u['created_at']); ?></td>
-                    </tr>
-                    <?php endforeach; ?>
-                </tbody>
-            </table>
+            <form method="POST" action="">
+                <input type="hidden" name="action" value="save_access">
+                <table class="list-table" style="width: 100%; border-collapse: collapse;">
+                    <thead>
+                        <tr style="border-bottom: 1px solid var(--gray-200); text-align: left;">
+                            <th style="padding: 10px 12px;">ID</th>
+                            <th style="padding: 10px 12px;">Логин</th>
+                            <th style="padding: 10px 12px;">Роль</th>
+                            <th style="padding: 10px 12px;">Задачи (todo)</th>
+                            <th style="padding: 10px 12px;">Встречи (meetings)</th>
+                            <th style="padding: 10px 12px;">Портреты (portrait)</th>
+                            <th style="padding: 10px 12px;">Создан</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php
+                        $userAccessList = isset($userAccess) ? $userAccess : [];
+                        foreach ($users as $u):
+                            $uid = (int) $u['id'];
+                            $has = isset($userAccessList[$uid]) ? $userAccessList[$uid] : [];
+                            $isAdmin = (int) $u['role'] >= 16;
+                        ?>
+                        <tr style="border-bottom: 1px solid var(--gray-200);">
+                            <td style="padding: 10px 12px;"><?php echo $uid; ?></td>
+                            <td style="padding: 10px 12px;"><?php echo htmlspecialchars($u['login']); ?></td>
+                            <td style="padding: 10px 12px;"><?php echo (int) $u['role']; ?></td>
+                            <td style="padding: 10px 12px;"><?php if ($isAdmin): ?>все<?php else: ?><label><input type="checkbox" name="access[<?php echo $uid; ?>][]" value="todo"<?php echo in_array('todo', $has, true) ? ' checked' : ''; ?>></label><?php endif; ?></td>
+                            <td style="padding: 10px 12px;"><?php if ($isAdmin): ?>все<?php else: ?><label><input type="checkbox" name="access[<?php echo $uid; ?>][]" value="meetings"<?php echo in_array('meetings', $has, true) ? ' checked' : ''; ?>></label><?php endif; ?></td>
+                            <td style="padding: 10px 12px;"><?php if ($isAdmin): ?>все<?php else: ?><label><input type="checkbox" name="access[<?php echo $uid; ?>][]" value="portrait"<?php echo in_array('portrait', $has, true) ? ' checked' : ''; ?>></label><?php endif; ?></td>
+                            <td style="padding: 10px 12px;"><?php echo htmlspecialchars($u['created_at']); ?></td>
+                        </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+                <div class="btn-container" style="margin-top: 16px;">
+                    <button type="submit" class="btn btn-primary">Сохранить доступы</button>
+                </div>
+            </form>
             <?php endif; ?>
         </div>
     </div>

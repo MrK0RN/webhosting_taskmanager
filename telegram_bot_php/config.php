@@ -21,8 +21,8 @@ function envOrLocal(string $key, $default = ''): string {
 
 define('BOT_TOKEN', envOrLocal('TELEGRAM_BOT_TOKEN', ''));
 define('SITE_URL', rtrim(envOrLocal('SITE_URL', ''), '/'));
-define('DB_HOST', envOrLocal('DB_HOST', '127.0.0.1'));
-define('DB_PORT', envOrLocal('DB_PORT', '5432'));
+define('DB_HOST', envOrLocal('DB_HOST', 'pg4.sweb.ru'));
+define('DB_PORT', envOrLocal('DB_PORT', '5433'));
 define('DB_NAME', envOrLocal('DB_NAME', 'portrait_db'));
 define('DB_USER', envOrLocal('DB_USER', 'portrait_user'));
 define('DB_PASS', envOrLocal('DB_PASS', 'portrait_pass'));

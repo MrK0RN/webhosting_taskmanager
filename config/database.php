@@ -84,9 +84,26 @@ class Database {
         $this->connection->exec("
             CREATE INDEX IF NOT EXISTS idx_tasks_due_date ON tasks (due_date)
         ");
-        $this->connection->exec("
+            $this->connection->exec("
             CREATE INDEX IF NOT EXISTS idx_tasks_portrait ON tasks (portrait_id)
         ");
+        $this->ensureUsersTable();
+    }
+
+    /** Таблица пользователей (логин, хэш пароля, роль 0–16) */
+    private function ensureUsersTable() {
+        $this->connection->exec("
+            CREATE TABLE IF NOT EXISTS users (
+                id SERIAL PRIMARY KEY,
+                login VARCHAR(100) NOT NULL UNIQUE,
+                password_hash VARCHAR(255) NOT NULL,
+                role SMALLINT NOT NULL DEFAULT 0 CHECK (role >= 0 AND role <= 16),
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        ");
+        $this->connection->exec("CREATE INDEX IF NOT EXISTS idx_users_login ON users (login)");
+        $this->connection->exec("CREATE INDEX IF NOT EXISTS idx_users_role ON users (role)");
     }
 
     public static function getInstance() {
